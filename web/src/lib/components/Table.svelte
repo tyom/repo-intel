@@ -41,21 +41,27 @@
     }),
   );
 
-  // Running totals for the "Top N" subtotal row.
-  const sub = $derived(
-    rows.reduce(
+  // Running totals for the "Top N" subtotal row. Rows are per email but PR counts
+  // are per login, so each login's PRs are added only once.
+  const sub = $derived.by(() => {
+    const seen = new Set<string>();
+    return rows.reduce(
       (acc, r) => {
         acc.commits += r.c.commits;
         acc.added += r.c.added;
         acc.deleted += r.c.deleted;
         acc.net += r.net;
-        acc.prMerged += r.prMerged;
-        acc.prOpen += r.prOpen;
+        const key = loginKey(r.c.login);
+        if (!seen.has(key)) {
+          seen.add(key);
+          acc.prMerged += r.prMerged;
+          acc.prOpen += r.prOpen;
+        }
         return acc;
       },
       { commits: 0, added: 0, deleted: 0, net: 0, prMerged: 0, prOpen: 0 },
-    ),
-  );
+    );
+  });
 
   const grandLc = $derived(totals.commits ? +(totalNet / totals.commits).toFixed(1) : 0);
 
