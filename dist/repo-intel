@@ -98,7 +98,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -2674,15 +2674,30 @@ def render_markdown(data):
     if contribs:
         out.append(f"## Top contributors ({len(contribs)})")
         out.append("")
-        out.append("| # | Name | Commits | +/- | Active days | First | Last |")
-        out.append("|--:|------|--------:|-----|------------:|-------|------|")
+        # Mirrors buildPrCountsByLogin in web/src/lib/popovers.ts: matched by
+        # GitHub login, columns only when there is PR data.
+        merged, opened = (
+            Counter(p["author"].lower() for p in data.get(key) or [])
+            for key in ("pullRequests", "openPullRequests")
+        )
+        has_prs = bool(merged or opened)
+        pr_head = " Merged PRs | Open PRs |" if has_prs else ""
+        pr_rule = "-----------:|---------:|" if has_prs else ""
+        out.append(f"| # | Name | Commits | +/- | Active days |{pr_head} First | Last |")
+        out.append(f"|--:|------|--------:|-----|------------:|{pr_rule}-------|------|")
         for i, c in enumerate(contribs, 1):
             who = c["name"]
             if c.get("login"):
                 who += f" (@{c['login']})"
+            prs = ""
+            if has_prs:
+                # No known login means the count is unknown, not zero. Bots are
+                # "name[bot]" on commits but plain "name" as PR authors.
+                login = (c.get("login") or "").lower().replace("[bot]", "")
+                prs = f" {merged[login]:,} | {opened[login]:,} |" if login else "  |  |"
             out.append(
                 f"| {i} | {_md_cell(who)} | {c['commits']:,} | "
-                f"+{c['added']:,}/-{c['deleted']:,} | {c['activeDays']:,} | "
+                f"+{c['added']:,}/-{c['deleted']:,} | {c['activeDays']:,} |{prs} "
                 f"{c['first']} | {c['last']} |"
             )
         out.append("")
