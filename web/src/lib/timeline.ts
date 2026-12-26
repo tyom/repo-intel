@@ -183,8 +183,8 @@ export function buildTimeline(
   const maxInnerPx = 5e6;
   const maxPxPerDay = Math.min(10000, maxInnerPx / totalDays);
 
-  let labelsHtml = `<div style="height:${axisHeight}px;flex-shrink:0;"></div>`;
-  labelsHtml += `<div class="years-label" style="height:${yearsBarHeight}px;"></div>`;
+  let labelsHtml = `<div class="years-label" style="height:${yearsBarHeight}px;"></div>`;
+  labelsHtml += `<div style="height:${axisHeight}px;flex-shrink:0;"></div>`;
   contributors.forEach((c, i) => {
     labelsHtml += `<a class="lane-label" data-idx="${i}" href="${authorUrl(D, c)}" target="_blank" rel="noopener" style="height:${laneHeight}px;"><span class="dot" style="background:${clr(i)}"></span><span>${escapeHtml(c.name)}</span></a>`;
   });
@@ -278,8 +278,8 @@ export function buildTimeline(
     innerDiv.appendChild(issueCanvas);
   }
 
-  // Sits directly under the month axis (the axis itself is inserted at the top
-  // of innerDiv by rebuildAxis), grouping the time scales together.
+  // Sits directly above the month axis (inserted after it by rebuildAxis),
+  // grouping the time scales together.
   const yearsBar = document.createElement("div");
   yearsBar.className = "timeline-years";
   yearsBar.style.height = yearsBarHeight + "px";
@@ -425,6 +425,11 @@ export function buildTimeline(
   }
 
   function buildAxisHtml(width: number): string {
+    let html = `<div class="timeline-axis" style="width:${width}px;height:${axisHeight}px;">`;
+    // Too far out for months: the years bar is enough. The empty row keeps its
+    // height so the lanes and minimap don't jump under the pointer mid-zoom.
+    if (currentPxPerDay < 0.2) return html + "</div>";
+
     let mode: string;
     let hourStep = 0;
     if (currentPxPerDay >= 350) {
@@ -436,8 +441,7 @@ export function buildTimeline(
     else if (currentPxPerDay >= 6) mode = "week";
     else if (currentPxPerDay >= 1.5) mode = "month";
     else if (currentPxPerDay >= 0.5) mode = "quarter";
-    else if (currentPxPerDay >= 0.2) mode = "half";
-    else mode = "year";
+    else mode = "half";
 
     const sl = scrollDiv.scrollLeft;
     const vw = canvasViewW || viewportW();
@@ -461,9 +465,6 @@ export function buildTimeline(
       } else if (mode === "half") {
         cur.setDate(1);
         cur.setMonth(Math.floor(cur.getMonth() / 6) * 6);
-      } else if (mode === "year") {
-        cur.setDate(1);
-        cur.setMonth(0);
       }
     }
 
@@ -473,7 +474,6 @@ export function buildTimeline(
       return h < 12 ? `${h} AM` : `${h - 12} PM`;
     };
 
-    let html = `<div class="timeline-axis" style="width:${width}px;height:${axisHeight}px;">`;
     while (cur <= end && cur.getTime() - startT <= renderEndMs) {
       const x = ((+cur - +start) / totalMs) * width;
       const nextCur = new Date(cur);
@@ -482,13 +482,11 @@ export function buildTimeline(
       else if (mode === "week") nextCur.setDate(nextCur.getDate() + 7);
       else if (mode === "month") nextCur.setMonth(nextCur.getMonth() + 1);
       else if (mode === "quarter") nextCur.setMonth(nextCur.getMonth() + 3);
-      else if (mode === "half") nextCur.setMonth(nextCur.getMonth() + 6);
-      else nextCur.setFullYear(nextCur.getFullYear() + 1);
+      else nextCur.setMonth(nextCur.getMonth() + 6);
       const nextX = ((+nextCur - +start) / totalMs) * width;
       const labelX = mode === "hour" ? x : (x + nextX) / 2;
-      const yr = cur.getFullYear();
       if (labelX >= -60 && labelX <= width + 60) {
-        let label: string | number,
+        let label: string,
           cls = "";
         if (mode === "hour") {
           if (cur.getHours() === 0) {
@@ -497,8 +495,6 @@ export function buildTimeline(
             label = fmtHour(cur.getHours());
             cls = ' class="axis-hour"';
           }
-        } else if (mode === "year") {
-          label = yr;
         } else if (mode === "day" || mode === "week") {
           label = cur.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
         } else {
@@ -511,8 +507,7 @@ export function buildTimeline(
       else if (mode === "week") cur.setDate(cur.getDate() + 7);
       else if (mode === "month") cur.setMonth(cur.getMonth() + 1);
       else if (mode === "quarter") cur.setMonth(cur.getMonth() + 3);
-      else if (mode === "half") cur.setMonth(cur.getMonth() + 6);
-      else cur.setFullYear(cur.getFullYear() + 1);
+      else cur.setMonth(cur.getMonth() + 6);
     }
     return html + "</div>";
   }
@@ -611,7 +606,7 @@ export function buildTimeline(
     const newAxis = buildAxisHtml(currentWidth);
     const oldAxis = innerDiv!.querySelector(".timeline-axis");
     if (oldAxis) oldAxis.outerHTML = newAxis;
-    else innerDiv!.insertAdjacentHTML("afterbegin", newAxis);
+    else yearsBar.insertAdjacentHTML("afterend", newAxis);
     lastAxisSL = sl;
   }
 

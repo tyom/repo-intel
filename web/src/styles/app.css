@@ -575,6 +575,15 @@ table {
       background: rgba(255, 255, 255, 0.085);
     }
   }
+  /* Carry the year lines across the month axis (22px + 1px margin) to the lanes. */
+  .year-label + .year-seg::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: -1px;
+    height: 23px;
+    border-left: inherit;
+  }
   .year-label {
     position: absolute;
     top: 0;
