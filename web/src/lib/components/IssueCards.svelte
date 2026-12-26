@@ -6,7 +6,7 @@
   import type { RepoData } from "$types";
   import type { AuthorPopover } from "$lib/popovers";
   import { clr } from "$lib/theme";
-  import { fmt, fmtDuration, median, issuePageUrl, repoBase } from "$lib/format";
+  import { fmt, fmtDuration, loginKey, median, issuePageUrl, repoBase } from "$lib/format";
 
   let { data, authorPopover }: { data: RepoData; authorPopover: AuthorPopover | undefined } =
     $props();
@@ -31,7 +31,7 @@
   const reporters = $derived.by(() => {
     const contribIdx = new Map<string, number>();
     data.contributors.forEach((c, i) => {
-      if (c.login) contribIdx.set(c.login.toLowerCase(), i);
+      if (c.login) contribIdx.set(loginKey(c.login), i);
     });
     const counts = new Map<string, number>();
     for (const issue of closed) {
@@ -41,7 +41,7 @@
     const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
     const max = rows[0]?.[1] ?? 1;
     return rows.map(([login, count]) => {
-      const idx = contribIdx.get(login.toLowerCase());
+      const idx = contribIdx.get(loginKey(login));
       const c = idx != null ? data.contributors[idx] : undefined;
       return {
         login,

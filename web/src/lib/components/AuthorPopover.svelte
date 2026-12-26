@@ -7,7 +7,7 @@
   import { authorState, authorMeta } from "$lib/popover-store.svelte";
   import { portal, position } from "$lib/actions";
   import { clr } from "$lib/theme";
-  import { fmt, pct } from "$lib/format";
+  import { fmt, loginKey, pct } from "$lib/format";
   import LangBar from "./LangBar.svelte";
 
   const ICON_LOC =
@@ -32,7 +32,7 @@
   // PR counts matched by login; the line only renders when there's something
   // to say (no "0 merged PRs" noise for repos without PR data).
   const prStats = $derived.by(() => {
-    const s = c?.login ? authorMeta.prCounts?.get(c.login.toLowerCase()) : undefined;
+    const s = c?.login ? authorMeta.prCounts?.get(loginKey(c.login)) : undefined;
     return s && (s.merged || s.open) ? s : null;
   });
 

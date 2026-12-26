@@ -158,6 +158,10 @@ export function issuePageUrl(D: RepoData, n: number): string | null {
 
 // Link to a contributor's commits on the repo's default branch, or '#' for a
 // local-only repo with no GitHub base.
+// Key for matching a contributor to a PR/issue author. Bots are "name[bot]" on
+// commits but plain "name" as PR/issue authors.
+export const loginKey = (login: string): string => login.toLowerCase().replace("[bot]", "");
+
 export function authorUrl(D: RepoData, c: Contributor): string {
   if (!D.githubBaseUrl) return "#";
   return `${D.githubBaseUrl}/commits/${encodeBranch(D.defaultBranch)}?author=${encodeURIComponent(c.email)}`;

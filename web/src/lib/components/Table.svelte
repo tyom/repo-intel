@@ -8,7 +8,7 @@
   import { hasPrData, type AuthorPopover } from "$lib/popovers";
   import { authorMeta } from "$lib/popover-store.svelte";
   import { clr } from "$lib/theme";
-  import { authorUrl, fmt, pct } from "$lib/format";
+  import { authorUrl, fmt, loginKey, pct } from "$lib/format";
 
   let { data, authorPopover }: { data: RepoData; authorPopover: AuthorPopover | undefined } =
     $props();
@@ -26,7 +26,7 @@
   const rows = $derived(
     data.contributors.map((c, i) => {
       const net = c.added - c.deleted;
-      const pc = c.login ? authorMeta.prCounts?.get(c.login.toLowerCase()) : undefined;
+      const pc = c.login ? authorMeta.prCounts?.get(loginKey(c.login)) : undefined;
       return {
         c,
         i,

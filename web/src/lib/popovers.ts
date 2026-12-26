@@ -14,6 +14,7 @@ import type {
   Tag,
 } from "$types";
 import type { TimelineBundle } from "./timeline";
+import { loginKey } from "./format";
 import {
   setAuthor,
   clearAuthor,
@@ -89,7 +90,7 @@ export const hasIssueData = (D: RepoData): boolean =>
   (D.issues?.length ?? 0) > 0 || (D.openIssues?.length ?? 0) > 0;
 
 // Per-login PR counts (merged from the fetched window, open from the open
-// list), keyed by lowercased GitHub login. Shared by the summary table, the
+// list), keyed by loginKey(). Shared by the summary table, the
 // PR-authors card and the author popover.
 export interface PrAuthorCounts {
   merged: number;
@@ -100,7 +101,7 @@ export function buildPrCountsByLogin(D: RepoData): Map<string, PrAuthorCounts> {
   const map = new Map<string, PrAuthorCounts>();
   const add = (login: string, key: keyof PrAuthorCounts) => {
     if (!login) return;
-    const k = login.toLowerCase();
+    const k = loginKey(login);
     const e = map.get(k) ?? { merged: 0, open: 0 };
     e[key]++;
     map.set(k, e);
