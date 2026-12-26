@@ -8,7 +8,7 @@
   import { authorUrl, escapeHtml } from "$lib/format";
   import type { AuthorPopover } from "$lib/popovers";
   import { buildEmailToOrig, buildNameByEmail, humanContribRows } from "$lib/chart-helpers";
-  import { clr, colorAdded, colorDeleted, textMuted } from "$lib/theme";
+  import { bgPrimary, clr, colorAdded, colorDeleted, textMuted } from "$lib/theme";
   import type { RepoData } from "$types";
   import type { EChartsCoreOption, EChartsType } from "echarts/core";
 
@@ -76,12 +76,16 @@
       (a, b) => b.c.added + b.c.deleted - (a.c.added + a.c.deleted),
     );
     const abs = (v: number) => Math.abs(v).toLocaleString();
-    // Symmetric x-axis sized to the single largest bar (added or deleted). Its
-    // value label sits outside the plot, in a gutter reserved on both sides. The
-    // gutter is in pixels (~5.5 per 9px character + the 5px label offset), as
-    // headroom in axis units shrinks with the card until the label hits the name.
+    // Symmetric x-axis sized to the single largest bar (added or deleted).
     const churnPeak = Math.max(1, ...addDelRows.map((r) => Math.max(r.c.added, r.c.deleted)));
-    const labelGutter = Math.ceil(abs(churnPeak).length * 5.5) + 5;
+    // Bars at least half as long as the largest carry their value inside the outer
+    // end, in dark text; shorter ones have room for it outside, clear of the names.
+    // shortcut: 8+ digit values just under half can near a name in the narrowest
+    // card; place by pixel width (labelLayout) if that shows up.
+    const bar = (value: number, inside: "insideLeft" | "insideRight") =>
+      Math.abs(value) >= churnPeak / 2
+        ? { value, label: { position: inside, color: bgPrimary } }
+        : { value };
     // One rich-text style per row for its identity-coloured dot; the name shares a
     // single muted style. Keyed by row position (d0, d1, …), which is what the
     // axisLabel formatter receives as its index.
@@ -100,7 +104,7 @@
           return `${escapeHtml(dispName(arr[0]?.axisValue ?? ""))}<br>${rows}`;
         },
       },
-      grid: { left: 124 + labelGutter, right: labelGutter + 5, top: 16, bottom: 24 },
+      grid: { left: 124, right: 24, top: 16, bottom: 24 },
       // Deleted lives on the negative side, so strip the minus sign from ticks.
       xAxis: {
         type: "value",
@@ -114,7 +118,7 @@
         triggerEvent: true,
         data: addDelRows.map((r) => r.c.email),
         axisLabel: {
-          margin: 10 + labelGutter,
+          margin: 10,
           formatter: (email: string, i: number) =>
             `{d${i}|●}{n|${nameByEmail.get(email) ?? email}}`,
           rich: {
@@ -129,7 +133,7 @@
           type: "bar",
           stack: "churn",
           cursor: "default",
-          data: addDelRows.map((r) => r.c.added),
+          data: addDelRows.map((r) => bar(r.c.added, "insideRight")),
           itemStyle: { color: colorAdded },
           label: {
             show: true,
@@ -146,7 +150,7 @@
           stack: "churn",
           cursor: "default",
           // Negated so the bar grows left from zero; tooltip/label/ticks re-abs.
-          data: addDelRows.map((r) => -r.c.deleted),
+          data: addDelRows.map((r) => bar(-r.c.deleted, "insideLeft")),
           itemStyle: { color: colorDeleted },
           label: {
             show: true,
