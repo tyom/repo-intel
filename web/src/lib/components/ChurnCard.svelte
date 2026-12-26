@@ -76,15 +76,12 @@
       (a, b) => b.c.added + b.c.deleted - (a.c.added + a.c.deleted),
     );
     const abs = (v: number) => Math.abs(v).toLocaleString();
-    // Force a symmetric x-axis sized to the single largest bar (added or deleted),
-    // with ~8% headroom rounded to hundreds. Left to its own devices ECharts scales
-    // each direction independently — the bigger added totals stretched the right
-    // out while the shorter deleted side stayed tight, so the longest deleted bar's
-    // outside label collided with the contributor name in the gutter. A symmetric
-    // range with headroom keeps every value label inside the plot, away from the
-    // names, and reclaims the dead space on the right.
+    // Symmetric x-axis sized to the single largest bar (added or deleted). Its
+    // value label sits outside the plot, in a gutter reserved on both sides. The
+    // gutter is in pixels (~5.5 per 9px character + the 5px label offset), as
+    // headroom in axis units shrinks with the card until the label hits the name.
     const churnPeak = Math.max(1, ...addDelRows.map((r) => Math.max(r.c.added, r.c.deleted)));
-    const churnAxisMax = Math.ceil((churnPeak * 1.08) / 100) * 100;
+    const labelGutter = Math.ceil(abs(churnPeak).length * 5.5) + 5;
     // One rich-text style per row for its identity-coloured dot; the name shares a
     // single muted style. Keyed by row position (d0, d1, …), which is what the
     // axisLabel formatter receives as its index.
@@ -103,13 +100,13 @@
           return `${escapeHtml(dispName(arr[0]?.axisValue ?? ""))}<br>${rows}`;
         },
       },
-      grid: { left: 124, right: 64, top: 16, bottom: 24 },
+      grid: { left: 124 + labelGutter, right: labelGutter + 5, top: 16, bottom: 24 },
       // Deleted lives on the negative side, so strip the minus sign from ticks.
       xAxis: {
         type: "value",
-        min: -churnAxisMax,
-        max: churnAxisMax,
-        axisLabel: { formatter: (v: number) => abs(v) },
+        min: -churnPeak,
+        max: churnPeak,
+        axisLabel: { formatter: (v: number) => abs(v), hideOverlap: true },
       },
       yAxis: {
         type: "category",
@@ -117,7 +114,7 @@
         triggerEvent: true,
         data: addDelRows.map((r) => r.c.email),
         axisLabel: {
-          margin: 10,
+          margin: 10 + labelGutter,
           formatter: (email: string, i: number) =>
             `{d${i}|●}{n|${nameByEmail.get(email) ?? email}}`,
           rich: {
